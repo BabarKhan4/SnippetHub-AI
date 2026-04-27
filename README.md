@@ -2,7 +2,7 @@
 
 # SnippetHub AI — Local YouTube Shorts Maker
 
-A full-featured clone of Opus Pro's YouTube Shorts Maker that runs entirely locally using Ollama for AI analysis. Upload any video or paste a YouTube URL, and the AI will find the most viral-worthy moments and create perfectly formatted shorts with subtitles.
+A full-featured YouTube Shorts Maker that runs entirely locally using Ollama for AI analysis. Upload any video or paste a YouTube URL, and the AI will find the most viral-worthy moments and create perfectly formatted shorts with subtitles.
 
 ## ✨ Features
 
