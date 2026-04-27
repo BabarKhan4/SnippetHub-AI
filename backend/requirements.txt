@@ -1,0 +1,19 @@
+# backend/requirements.txt
+flask==3.0.0
+flask-cors==4.0.0
+flask-socketio==5.3.6
+moviepy==1.0.3
+yt-dlp>=2024.1.1
+torch>=2.0.0
+torchaudio>=2.0.0
+numpy>=1.24.0
+Pillow>=10.0.0
+requests>=2.31.0
+python-dotenv==1.0.0
+gunicorn==21.2.0
+eventlet==0.35.1
+scenedetect[opencv]>=0.6.2
+opencv-python-headless>=4.8.0
+librosa>=0.10.0
+soundfile>=0.12.0
+transformers>=4.35.0

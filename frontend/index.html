@@ -1,0 +1,447 @@
+<!-- frontend/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnippetHub AI - YouTube Shorts Maker</title>
+    <link rel="stylesheet" href="css/styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.2/socket.io.js"></script>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="nav-container">
+            <div class="nav-logo">
+                <div class="logo-icon">
+                    <i class="fas fa-bolt"></i>
+                </div>
+                <span class="logo-text">SnippetHub<span class="logo-ai">AI</span></span>
+            </div>
+            <div class="nav-links">
+                <a href="#features" class="nav-link">Features</a>
+                <a href="#how-it-works" class="nav-link">How it Works</a>
+                <button class="nav-btn settings-btn" onclick="openSettings()">
+                    <i class="fas fa-cog"></i> Settings
+                </button>
+                <div class="ollama-status" id="ollamaStatus">
+                    <span class="status-dot"></span>
+                    <span class="status-text">Checking...</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero" id="hero">
+        <div class="hero-bg">
+            <div class="gradient-orb orb-1"></div>
+            <div class="gradient-orb orb-2"></div>
+            <div class="gradient-orb orb-3"></div>
+        </div>
+        <div class="hero-content">
+            <div class="hero-badge">
+                <i class="fas fa-sparkles"></i>
+                Powered by Local AI (Ollama)
+            </div>
+            <h1 class="hero-title">
+                Turn Long Videos into
+                <span class="gradient-text">Viral Shorts</span>
+                with AI
+            </h1>
+            <p class="hero-subtitle">
+                Upload any video or paste a YouTube URL. Our AI analyzes your content, 
+                finds the most engaging moments, and creates perfectly formatted shorts 
+                — all running locally on your machine.
+            </p>
+
+            <!-- Upload Section -->
+            <div class="upload-section" id="uploadSection">
+                <div class="upload-tabs">
+                    <button class="upload-tab active" data-tab="file" onclick="switchTab('file')">
+                        <i class="fas fa-upload"></i> Upload File
+                    </button>
+                    <button class="upload-tab" data-tab="youtube" onclick="switchTab('youtube')">
+                        <i class="fab fa-youtube"></i> YouTube URL
+                    </button>
+                </div>
+
+                <!-- File Upload -->
+                <div class="upload-content active" id="fileUpload">
+                    <div class="drop-zone" id="dropZone">
+                        <div class="drop-zone-content">
+                            <div class="drop-icon">
+                                <i class="fas fa-cloud-arrow-up"></i>
+                            </div>
+                            <h3>Drag & drop your video here</h3>
+                            <p>or click to browse files</p>
+                            <p class="file-types">MP4, MOV, AVI, MKV, WebM • Max 2GB</p>
+                        </div>
+                        <input type="file" id="fileInput" accept="video/*" hidden>
+                    </div>
+                </div>
+
+                <!-- YouTube URL -->
+                <div class="upload-content" id="youtubeUpload">
+                    <div class="url-input-group">
+                        <div class="url-input-wrapper">
+                            <i class="fab fa-youtube url-icon"></i>
+                            <input type="url" id="youtubeUrl" placeholder="Paste YouTube URL here..."
+                                   class="url-input">
+                        </div>
+                        <button class="btn btn-primary" id="fetchBtn" onclick="fetchYouTube()">
+                            <i class="fas fa-download"></i> Fetch Video
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Processing Options (shown after upload) -->
+            <div class="options-panel hidden" id="optionsPanel">
+                <div class="uploaded-info" id="uploadedInfo">
+                    <div class="file-info">
+                        <i class="fas fa-video"></i>
+                        <span id="uploadedFileName">video.mp4</span>
+                        <button class="btn-icon" onclick="resetUpload()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <h3 class="options-title">Clip Settings</h3>
+                <div class="options-grid">
+                    <div class="option-group">
+                        <label>Aspect Ratio</label>
+                        <div class="ratio-buttons">
+                            <button class="ratio-btn active" data-ratio="9:16" onclick="selectRatio(this)">
+                                <div class="ratio-preview portrait"></div>
+                                <span>9:16</span>
+                                <small>Shorts</small>
+                            </button>
+                            <button class="ratio-btn" data-ratio="1:1" onclick="selectRatio(this)">
+                                <div class="ratio-preview square"></div>
+                                <span>1:1</span>
+                                <small>Square</small>
+                            </button>
+                            <button class="ratio-btn" data-ratio="16:9" onclick="selectRatio(this)">
+                                <div class="ratio-preview landscape"></div>
+                                <span>16:9</span>
+                                <small>Wide</small>
+                            </button>
+                            <button class="ratio-btn" data-ratio="4:5" onclick="selectRatio(this)">
+                                <div class="ratio-preview four-five"></div>
+                                <span>4:5</span>
+                                <small>IG Post</small>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="option-group">
+                        <label>Clip Duration</label>
+                        <div class="range-group">
+                            <div class="range-item">
+                                <span>Min</span>
+                                <input type="range" id="minDuration" min="10" max="45" value="15"
+                                       oninput="updateRange(this)">
+                                <span class="range-value" id="minDurationVal">15s</span>
+                            </div>
+                            <div class="range-item">
+                                <span>Max</span>
+                                <input type="range" id="maxDuration" min="30" max="180" value="60"
+                                       oninput="updateRange(this)">
+                                <span class="range-value" id="maxDurationVal">60s</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="option-group">
+                        <label>Number of Clips</label>
+                        <input type="range" id="numClips" min="1" max="20" value="10"
+                               oninput="updateRange(this)">
+                        <span class="range-value" id="numClipsVal">10</span>
+                    </div>
+
+                    <div class="option-group">
+                        <label>Subtitle Style</label>
+                        <div class="subtitle-buttons">
+                            <button class="sub-btn active" data-style="bold" onclick="selectSubStyle(this)">
+                                <span style="font-weight:900">Aa</span>
+                                <small>Bold</small>
+                            </button>
+                            <button class="sub-btn" data-style="minimal" onclick="selectSubStyle(this)">
+                                <span style="font-weight:300">Aa</span>
+                                <small>Minimal</small>
+                            </button>
+                            <button class="sub-btn" data-style="karaoke" onclick="selectSubStyle(this)">
+                                <span style="color:#FFD700;font-weight:900">Aa</span>
+                                <small>Karaoke</small>
+                            </button>
+                            <button class="sub-btn" data-style="boxed" onclick="selectSubStyle(this)">
+                                <span style="background:#000;padding:2px 6px">Aa</span>
+                                <small>Boxed</small>
+                            </button>
+                            <button class="sub-btn" data-style="none" onclick="selectSubStyle(this)">
+                                <span style="text-decoration:line-through">Aa</span>
+                                <small>None</small>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="option-group">
+                        <label class="toggle-label">
+                            <input type="checkbox" id="autoReframe" checked>
+                            <span class="toggle-switch"></span>
+                            Auto Reframe (Smart crop to speaker)
+                        </label>
+                    </div>
+                </div>
+
+                <button class="btn btn-primary btn-lg generate-btn" onclick="startProcessing()">
+                    <i class="fas fa-wand-magic-sparkles"></i>
+                    Generate Viral Clips
+                </button>
+            </div>
+
+            <!-- Progress Section -->
+            <div class="progress-section hidden" id="progressSection">
+                <div class="progress-card">
+                    <div class="progress-header">
+                        <div class="progress-icon">
+                            <div class="spinner"></div>
+                        </div>
+                        <div class="progress-info">
+                            <h3 id="progressTitle">Processing your video...</h3>
+                            <p id="progressMessage">Analyzing content...</p>
+                        </div>
+                    </div>
+                    <div class="progress-bar-container">
+                        <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                    </div>
+                    <div class="progress-steps">
+                        <div class="step" id="step-upload"><i class="fas fa-check-circle"></i> Upload</div>
+                        <div class="step" id="step-analyze"><i class="fas fa-circle"></i> Analyze</div>
+                        <div class="step" id="step-transcribe"><i class="fas fa-circle"></i> Transcribe</div>
+                        <div class="step" id="step-detect"><i class="fas fa-circle"></i> Detect Scenes</div>
+                        <div class="step" id="step-ai"><i class="fas fa-circle"></i> AI Processing</div>
+                        <div class="step" id="step-generate"><i class="fas fa-circle"></i> Generate</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <section class="results-section hidden" id="resultsSection">
+        <div class="results-container">
+            <div class="results-header">
+                <div>
+                    <h2 class="results-title">
+                        <i class="fas fa-fire"></i>
+                        Your Viral Clips
+                    </h2>
+                    <p class="results-subtitle">
+                        AI-curated clips ranked by virality potential
+                    </p>
+                </div>
+                <div class="results-actions">
+                    <button class="btn btn-outline" onclick="downloadAll()">
+                        <i class="fas fa-download"></i> Download All
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetUpload()">
+                        <i class="fas fa-plus"></i> New Video
+                    </button>
+                </div>
+            </div>
+
+            <div class="clips-grid" id="clipsGrid">
+                <!-- Clips will be inserted here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Clip Preview Modal -->
+    <div class="modal-overlay hidden" id="clipModal">
+        <div class="modal-content clip-modal">
+            <button class="modal-close" onclick="closeModal()">
+                <i class="fas fa-times"></i>
+            </button>
+            <div class="modal-body">
+                <div class="preview-container">
+                    <video id="previewVideo" controls>
+                        <source id="previewSource" src="" type="video/mp4">
+                    </video>
+                </div>
+                <div class="clip-details">
+                    <div class="clip-score-large" id="modalScore">85</div>
+                    <h3 id="modalTitle">Clip Title</h3>
+                    <p id="modalDescription">Description</p>
+
+                    <div class="clip-meta-grid">
+                        <div class="meta-item">
+                            <i class="fas fa-clock"></i>
+                            <span id="modalDuration">0:30</span>
+                        </div>
+                        <div class="meta-item">
+                            <i class="fas fa-expand"></i>
+                            <span id="modalRatio">9:16</span>
+                        </div>
+                        <div class="meta-item">
+                            <i class="fas fa-file"></i>
+                            <span id="modalSize">2.5 MB</span>
+                        </div>
+                    </div>
+
+                    <div class="clip-transcript" id="modalTranscript">
+                        <!-- Transcript will be shown here -->
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn btn-primary" onclick="downloadCurrentClip()">
+                            <i class="fas fa-download"></i> Download
+                        </button>
+                        <button class="btn btn-outline" onclick="editClip()">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay hidden" id="settingsModal">
+        <div class="modal-content settings-modal">
+            <div class="modal-header">
+                <h2><i class="fas fa-cog"></i> Settings</h2>
+                <button class="modal-close" onclick="closeSettings()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-group">
+                    <h3>Ollama Configuration</h3>
+                    <div class="setting-item">
+                        <label>Ollama Server URL</label>
+                        <input type="url" id="ollamaUrl" value="http://localhost:11434" 
+                               class="setting-input">
+                    </div>
+                    <div class="setting-item">
+                        <label>AI Model</label>
+                        <select id="ollamaModel" class="setting-input">
+                            <option value="llama3.1:8b">llama3.1:8b</option>
+                        </select>
+                        <button class="btn btn-sm" onclick="refreshModels()">
+                            <i class="fas fa-sync"></i> Refresh
+                        </button>
+                    </div>
+                    <div class="setting-item">
+                        <button class="btn btn-primary" onclick="testOllamaConnection()">
+                            <i class="fas fa-plug"></i> Test Connection
+                        </button>
+                        <span id="connectionResult"></span>
+                    </div>
+                </div>
+                <div class="settings-group">
+                    <h3>Backend Server</h3>
+                    <div class="setting-item">
+                        <label>API URL</label>
+                           <input type="url" id="apiUrl" value="http://localhost:5001"
+                               class="setting-input">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-primary" onclick="saveSettings()">
+                    <i class="fas fa-save"></i> Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Section -->
+    <section class="features-section" id="features">
+        <div class="section-container">
+            <h2 class="section-title">Why SnippetHub AI?</h2>
+            <div class="features-grid">
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-brain"></i></div>
+                    <h3>AI-Powered Analysis</h3>
+                    <p>Local LLM via Ollama analyzes your content to find the most engaging, viral-worthy moments automatically.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-lock"></i></div>
+                    <h3>100% Private</h3>
+                    <p>Everything runs on your local machine. Your videos never leave your computer — complete privacy guaranteed.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-closed-captioning"></i></div>
+                    <h3>Auto Subtitles</h3>
+                    <p>Whisper-powered transcription with multiple subtitle styles including karaoke-style word highlighting.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-crop-alt"></i></div>
+                    <h3>Smart Reframing</h3>
+                    <p>Automatically reframes landscape videos to portrait format, keeping the important content centered.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fas fa-chart-line"></i></div>
+                    <h3>Virality Score</h3>
+                    <p>Each clip gets a virality score based on content analysis, helping you pick the best clips to post.</p>
+                </div>
+                <div class="feature-card">
+                    <div class="feature-icon"><i class="fab fa-youtube"></i></div>
+                    <h3>YouTube Integration</h3>
+                    <p>Paste any YouTube URL to directly download and process videos — no need to download manually.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How it Works -->
+    <section class="how-it-works" id="how-it-works">
+        <div class="section-container">
+            <h2 class="section-title">How It Works</h2>
+            <div class="steps-grid">
+                <div class="step-card">
+                    <div class="step-number">1</div>
+                    <h3>Upload or Paste URL</h3>
+                    <p>Upload a video file or paste a YouTube URL</p>
+                </div>
+                <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                <div class="step-card">
+                    <div class="step-number">2</div>
+                    <h3>AI Analysis</h3>
+                    <p>Ollama analyzes transcript and detects viral moments</p>
+                </div>
+                <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                <div class="step-card">
+                    <div class="step-number">3</div>
+                    <h3>Generate Clips</h3>
+                    <p>Auto-formatted shorts with subtitles and smart crop</p>
+                </div>
+                <div class="step-arrow"><i class="fas fa-arrow-right"></i></div>
+                <div class="step-card">
+                    <div class="step-number">4</div>
+                    <h3>Download & Share</h3>
+                    <p>Preview, edit, and download your viral clips</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <p>SnippetHub AI — Local AI Video Clipper • Powered by Ollama + Whisper + FFmpeg</p>
+            <p class="footer-sub">All processing happens locally. Your data stays private.</p>
+        </div>
+    </footer>
+
+    <script src="js/api.js?v=2"></script>
+    <script src="js/upload.js?v=2"></script>
+    <script src="js/editor.js?v=2"></script>
+    <script src="js/app.js?v=2"></script>
+</body>
+</html>
